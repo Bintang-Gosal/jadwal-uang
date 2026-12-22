@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
@@ -55,6 +55,15 @@ export function TodayPage({ onOpenTxModal, onOpenEventModal }: TodayPageProps) {
   } = useAppData();
 
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const prevTodayRef = useRef(todayStr);
+
+  useEffect(() => {
+    const prevToday = prevTodayRef.current;
+    if (prevToday !== todayStr) {
+      prevTodayRef.current = todayStr;
+      setSelectedDate((current) => (current === prevToday ? todayStr : current));
+    }
+  }, [todayStr]);
 
   const grid = useMemo(
     () => buildActivityGrid(todayStr, transactions, scheduleEvents, dailyCheckins, settings.timezone),

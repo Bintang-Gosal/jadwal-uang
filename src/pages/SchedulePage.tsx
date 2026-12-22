@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar as CalendarIcon,
   Check,
@@ -32,6 +32,24 @@ export function SchedulePage({ onOpenEventModal }: SchedulePageProps) {
   const [viewMode, setViewMode] = useState<'calendar' | 'agenda'>('calendar');
   const [activeMonth, setActiveMonth] = useState<string>(currentMonthStr);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const prevTodayRef = useRef(todayStr);
+  const prevMonthRef = useRef(currentMonthStr);
+
+  useEffect(() => {
+    const prevToday = prevTodayRef.current;
+    if (prevToday !== todayStr) {
+      prevTodayRef.current = todayStr;
+      setSelectedDate((current) => (current === prevToday ? todayStr : current));
+    }
+  }, [todayStr]);
+
+  useEffect(() => {
+    const prevMonth = prevMonthRef.current;
+    if (prevMonth !== currentMonthStr) {
+      prevMonthRef.current = currentMonthStr;
+      setActiveMonth((current) => (current === prevMonth ? currentMonthStr : current));
+    }
+  }, [currentMonthStr]);
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, initializeDatabase } from '../db';
 import {
@@ -12,7 +12,7 @@ import {
   type Transaction,
   type Wallet,
 } from '../types';
-import { getLocalDateString, getLocalMonthString } from '../domain';
+import { getLocalDateString } from '../domain';
 
 export interface ToastMessage {
   id: string;
@@ -86,9 +86,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const budgets = useLiveQuery(() => db.budgets.toArray(), []) ?? [];
 
   const timeZone = settings.timezone || DEFAULT_TIMEZONE;
-  const now = new Date();
-  const todayStr = getLocalDateString(now, timeZone);
-  const currentMonthStr = getLocalMonthString(now, timeZone);
+  const [nowDate, setNowDate] = useState<string>(() => getLocalDateString(new Date(), DEFAULT_TIMEZONE));
+  const tzRef = useRef(timeZone);
+  tzRef.current = timeZone;
+
+  useEffect(() => {
+    const syncToday = () => {
+      const next = getLocalDateString(new Date(), tzRef.current);
+      setNowDate((prev) => (prev === next ? prev : next));
+    };
+
+    syncToday();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncToday();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncToday);
+    window.addEventListener('pageshow', syncToday);
+    const intervalId = window.setInterval(syncToday, 60_000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncToday);
+      window.removeEventListener('pageshow', syncToday);
+      window.clearInterval(intervalId);
+    };
+  }, [timeZone]);
+
+  const todayStr = nowDate;
+  const currentMonthStr = nowDate.slice(0, 7);
 
   return (
     <DataContext.Provider
